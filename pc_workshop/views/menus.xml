@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <menuitem id="menu_pc_workshop_root" name="PC Workshop"/>
+
+    <menuitem id="menu_pc_assembly_orders"
+              name="Assembly Orders"
+              parent="menu_pc_workshop_root"
+              action="action_pc_assembly"/>
+</odoo>

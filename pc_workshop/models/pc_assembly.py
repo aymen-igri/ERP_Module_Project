@@ -7,7 +7,7 @@ class PcAssembly(models.Model):
     _description = "PC Assembly Order"
     _inherit = ["mail.thread", "mail.activity.mixin"]
 
-    name = fields.Char(string="Assembly Number", required=True, readonly=True, copy=False)
+    name = fields.Char(string="Assembly Number", required=True, readonly=True, copy=False, default="New")
     partner_id = fields.Many2one("res.partner", string="Customer", required=True)
     technician_id = fields.Many2one("res.users", string="Technician")
 
@@ -43,7 +43,7 @@ class PcAssembly(models.Model):
     test_temperature = fields.Float(string="Test Temperature (°C)", copy=False)
     test_notes = fields.Text(copy=False)
 
-    total_cost = fields.Float(compute="_compute_total_cost", store=True)
+    total_cost = fields.Float(string="Component Total", compute="_compute_total_cost")
     assembly_duration = fields.Float(
         string="Assembly Duration (Hours)",
         compute="_compute_assembly_duration",
@@ -54,7 +54,8 @@ class PcAssembly(models.Model):
     def create(self, vals_list):
         for vals in vals_list:
             if not vals.get("name"):
-                number = self.env["ir.sequence"].next_by_code("pc.assembly")
+                if not vals.get("name") or vals["name"] == "New":
+                    number = self.env["ir.sequence"].next_by_code("pc.assembly")
                 if not number:
                     raise UserError(
                         self.env._("Configure the PC assembly sequence before creating an order.")

@@ -1,10 +1,10 @@
 {
-    'name': 'Atelier assemblage PC',
-    'version': '1.0',
-    'summary': 'Suivi de l assemblage de PC en atelier',
-    'depends': ['base', 'contacts', 'sale_management', 'stock'],
-    'data': [],
-    'installable': True,
-    'application': True,
-    'license': 'LGPL-3',
+    "name": "PC Assembly Workshop",
+    "version": "1.0",
+    "summary": "Track PC assembly orders in the workshop",
+    "depends": ["base", "mail", "contacts", "product", "sale_management", "stock"],
+    "data": ["data/sequence.xml"],
+    "installable": True,
+    "application": True,
+    "license": "LGPL-3",
 }

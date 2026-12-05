@@ -68,7 +68,7 @@ Buttons:
 - Block leaving "En assemblage" if a line has no serial number
 - Block "Prêt" unless test_boot_ok and test_stress_ok are checked
 - quantity must be > 0
-- Every error message is in French and says what to fix
+- Every error message is in English and says what to fix
 
 ### Compatibility (checked on the assembly, back-office only)
 Fields on product.template, by category:
@@ -85,7 +85,7 @@ Computed fields on pc.assembly:
 - recommended_psu_wattage: total_tdp * 1.3, rounded up
 - compatibility_message: text listing every problem found (empty if all OK)
 
-Rules (each one raises ValidationError in French, naming the parts):
+Rules (each one raises ValidationError in English, naming the parts):
 1. CPU socket == motherboard socket
 2. RAM ram_type == motherboard ram_type
 3. PSU psu_wattage >= recommended_psu_wattage
@@ -148,7 +148,7 @@ When the checks run:
   5 compatibility rules, 6 quotation integration, 7 report, 8 demo data, 9 README.
 - Every file must be listed in __manifest__.py in the right load order
   (security first, then data, views, report). Demo files go under 'demo'.
-- Comments and user-facing labels in French; code identifiers in English.
+- Comments and user-facing labels in English; code identifiers in English.
 - After each step, tell me exactly how to test it in Odoo.
 - Do not invent Odoo 20 syntax: check existing core modules when unsure.
 - The module must install cleanly on an empty database.

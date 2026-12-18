@@ -1,8 +1,9 @@
 from decimal import Decimal
 from math import ceil, isfinite
 
-from odoo import api, fields, models
+from odoo import Command, api, fields, models
 from odoo.exceptions import UserError, ValidationError
+from odoo.tools import float_round
 
 
 class PcAssembly(models.Model):
@@ -37,7 +38,8 @@ class PcAssembly(models.Model):
         "pc.assembly.line", "assembly_id", string="Components"
     )
     sale_order_id = fields.Many2one(
-        "sale.order", string="Quotation", readonly=True, copy=False
+        "sale.order", string="Quotation", readonly=True, copy=False,
+        ondelete="restrict",
     )
 
     notes = fields.Text()
@@ -62,6 +64,8 @@ class PcAssembly(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
+            if vals.setdefault("sale_order_id", False):
+                raise ValidationError(self.env._("Use Create Quotation to link a quotation."))
             if vals.setdefault("state", "draft") != "draft":
                 raise UserError(self.env._("Create the assembly in Received status first."))
             if not vals.get("name") or vals["name"] == "New":
@@ -74,6 +78,18 @@ class PcAssembly(models.Model):
         return super().create(vals_list)
 
     def write(self, vals):
+        if "sale_order_id" in vals:
+            raise ValidationError(self.env._("Use Create Quotation to link a quotation."))
+        if "partner_id" in vals:
+            self._lock_quotation_fields()
+            if any(
+                assembly.sale_order_id and assembly.partner_id.id != vals["partner_id"]
+                for assembly in self
+            ):
+                raise ValidationError(
+                    self.env._("You cannot change the customer after creating the quotation.")
+                )
+
         if "state" not in vals:
             return super().write(vals)
 
@@ -153,6 +169,79 @@ class PcAssembly(models.Model):
 
     def action_reset_to_draft(self):
         self.write({"state": "draft"})
+
+    def _lock_quotation_fields(self):
+        self.check_access("write")
+        if self.try_lock_for_update(allow_referencing=True) != self:
+            raise UserError(
+                self.env._("This assembly is being updated. Reload it and try again.")
+            )
+        self.invalidate_recordset(["partner_id", "sale_order_id"])
+
+    def action_create_quotation(self):
+        self.ensure_one()
+        self._lock_quotation_fields()
+        if self.sale_order_id:
+            raise UserError(
+                self.env._("A quotation already exists. Open it with the Quotation button.")
+            )
+        if not self.line_ids:
+            raise UserError(self.env._("Add at least one component before creating a quotation."))
+
+        precision = self.env["decimal.precision"].precision_get("Product Unit")
+        for line in self.line_ids:
+            if line.quantity != float_round(line.quantity, precision_digits=precision):
+                raise ValidationError(
+                    self.env._(
+                        "Adjust the quantity for %s to at most %s decimal places before quoting.",
+                        line.product_id.display_name, precision,
+                    )
+                )
+
+        with self.env.cr.savepoint():
+            order = self.env["sale.order"].create({
+                "partner_id": self.partner_id.id,
+                "user_id": self.env.uid,
+                "origin": self.name,
+                "state": "draft",
+            })
+            order.write({
+                "order_line": [
+                    Command.create({
+                        "product_id": line.product_id.id,
+                        "product_uom_id": line.product_id.uom_id.id,
+                        "product_uom_qty": line.quantity,
+                        "price_unit": line.product_id.currency_id._convert(
+                            line.unit_price,
+                            order.currency_id,
+                            order.company_id,
+                            order.date_order.date(),
+                            round=False,
+                        ),
+                        "discount": 0.0,
+                    })
+                    for line in self.line_ids
+                ],
+            })
+            # Only this action sets the link; the parent write still checks access.
+            super().write({"sale_order_id": order.id})
+            return self.action_open_quotation()
+
+    def action_open_quotation(self):
+        self.ensure_one()
+        self.check_access("read")
+        order = self.sale_order_id
+        if not order:
+            raise UserError(self.env._("Create a quotation before opening it."))
+        order.check_access("read")
+        return {
+            "type": "ir.actions.act_window",
+            "name": self.env._("Quotation"),
+            "res_model": "sale.order",
+            "res_id": order.id,
+            "view_mode": "form",
+            "target": "current",
+        }
 
     @api.depends("line_ids.subtotal")
     def _compute_total_cost(self):

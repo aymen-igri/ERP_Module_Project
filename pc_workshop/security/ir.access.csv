@@ -1,0 +1,5 @@
+id,name,model_id,group_id/id,operation,domain
+access_pc_assembly_technician,Assembly order technician,pc.assembly,pc_workshop.group_pc_workshop_technician,cru,
+access_pc_assembly_manager,Assembly order manager,pc.assembly,pc_workshop.group_pc_workshop_manager,crud,
+access_pc_assembly_line_technician,Assembly component line technician,pc.assembly.line,pc_workshop.group_pc_workshop_technician,cru,
+access_pc_assembly_line_manager,Assembly component line manager,pc.assembly.line,pc_workshop.group_pc_workshop_manager,crud,

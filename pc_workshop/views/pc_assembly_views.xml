@@ -21,6 +21,18 @@
         <field name="arch" type="xml">
             <form string="Assembly Order">
                 <header>
+                    <button name="action_start_assembly" type="object" string="Start Assembly"
+                            class="oe_highlight" invisible="not id or state != 'draft'"/>
+                    <button name="action_move_to_testing" type="object" string="Move to Testing"
+                            class="oe_highlight" invisible="state != 'assembling'"/>
+                    <button name="action_validate_tests" type="object" string="Validate Tests"
+                            class="oe_highlight" invisible="state != 'testing'"/>
+                    <button name="action_mark_delivered" type="object" string="Mark as Delivered"
+                            class="oe_highlight" invisible="state != 'ready'"/>
+                    <button name="action_cancel" type="object" string="Cancel"
+                            invisible="not id or state not in ['draft', 'assembling']"/>
+                    <button name="action_reset_to_draft" type="object" string="Reset to Draft"
+                            invisible="state != 'cancelled'"/>
                     <field name="state" widget="statusbar" readonly="1"
                            statusbar_visible="draft,assembling,testing,ready,delivered"/>
                 </header>

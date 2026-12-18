@@ -15,8 +15,8 @@ class PcAssemblyLine(models.Model):
     subtotal = fields.Float(compute="_compute_subtotal")
 
     _positive_quantity = models.Constraint(
-        "CHECK (quantity > 0)",
-        "Enter a component quantity greater than zero.",
+        "CHECK (quantity > 0 AND quantity < 'Infinity'::double precision)",
+        "Enter a finite component quantity greater than zero.",
     )
 
     @api.depends("quantity", "unit_price")

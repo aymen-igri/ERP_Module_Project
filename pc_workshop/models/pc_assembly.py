@@ -1,5 +1,8 @@
+from decimal import Decimal
+from math import ceil, isfinite
+
 from odoo import api, fields, models
-from odoo.exceptions import UserError
+from odoo.exceptions import UserError, ValidationError
 
 
 class PcAssembly(models.Model):
@@ -49,6 +52,12 @@ class PcAssembly(models.Model):
         compute="_compute_assembly_duration",
         store=True,
     )
+
+    total_tdp = fields.Float(string="Total TDP (W)", compute="_compute_compatibility")
+    recommended_psu_wattage = fields.Integer(
+        string="Recommended PSU (W)", compute="_compute_compatibility"
+    )
+    compatibility_message = fields.Text(compute="_compute_compatibility")
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -120,6 +129,10 @@ class PcAssembly(models.Model):
         for assembly in self:
             if target_state == "assembling" and not assembly.line_ids:
                 raise UserError(self.env._("Add at least one component before starting assembly."))
+            if target_state == "assembling":
+                _, _, issues = assembly._evaluate_compatibility(require_parts=True)
+                if issues:
+                    raise ValidationError("\n".join(issues))
             if target_state == "ready" and not (assembly.test_boot_ok and assembly.test_stress_ok):
                 raise UserError(self.env._("Mark both the boot test and the stress test as passed before validating."))
 
@@ -154,3 +167,132 @@ class PcAssembly(models.Model):
                 assembly.assembly_duration = elapsed.total_seconds() / 3600
             else:
                 assembly.assembly_duration = 0.0
+
+    @api.depends(
+        "line_ids.quantity",
+        "line_ids.product_id",
+        "line_ids.product_id.display_name",
+        "line_ids.product_id.product_tmpl_id.pc_category",
+        "line_ids.product_id.product_tmpl_id.socket",
+        "line_ids.product_id.product_tmpl_id.ram_type",
+        "line_ids.product_id.product_tmpl_id.form_factor",
+        "line_ids.product_id.product_tmpl_id.tdp",
+        "line_ids.product_id.product_tmpl_id.psu_wattage",
+    )
+    def _compute_compatibility(self):
+        for assembly in self:
+            total_tdp, recommended_watts, issues = assembly._evaluate_compatibility()
+            assembly.total_tdp = total_tdp
+            assembly.recommended_psu_wattage = recommended_watts
+            assembly.compatibility_message = "\n".join(issues)
+
+    def _evaluate_compatibility(self, require_parts=False):
+        self.ensure_one()
+        translate = self.env._
+        parts = {
+            category: []
+            for category in ("cpu", "motherboard", "ram", "psu", "case")
+        }
+        issues = []
+        total_tdp = Decimal(0)
+
+        for line in self.line_ids:
+            product = line.product_id
+            if not product:
+                continue
+
+            quantity = line.quantity
+            template = product.product_tmpl_id
+            name = product.display_name
+            if not isfinite(quantity) or quantity <= 0:
+                issues.append(translate("Enter a finite quantity greater than zero for %s.", name))
+                continue
+
+            units = Decimal(str(quantity))
+            if template.tdp < 0:
+                issues.append(translate("Set a non-negative TDP for %s.", name))
+            elif template.pc_category in ("cpu", "gpu") and template.tdp == 0:
+                issues.append(translate("Set a TDP greater than zero for %s.", name))
+            else:
+                total_tdp += template.tdp * units
+
+            if template.pc_category in parts:
+                parts[template.pc_category].append((name, template, units))
+
+        required = {
+            "cpu": translate("CPU"),
+            "motherboard": translate("Motherboard"),
+            "ram": translate("RAM"),
+            "psu": translate("Power Supply"),
+        }
+        for category, label in required.items():
+            selected = parts[category]
+            units = sum(quantity for _, _, quantity in selected)
+            if require_parts and units < 1:
+                issues.append(translate("Add at least one unit of this component: %s.", label))
+            if category in ("cpu", "motherboard") and units > 1:
+                names = ", ".join(name for name, _, _ in selected)
+                issues.append(
+                    translate("Keep at most one unit of %s. Check: %s.", label, names)
+                )
+
+        form_factor_size = {"mini_itx": 1, "micro_atx": 2, "atx": 3}
+        for board_name, board, _ in parts["motherboard"]:
+            for cpu_name, cpu, _ in parts["cpu"]:
+                cpu_socket = (cpu.socket or "").strip().casefold()
+                board_socket = (board.socket or "").strip().casefold()
+                if not cpu_socket or not board_socket:
+                    issues.append(
+                        translate("Set the CPU socket on both %s and %s.", cpu_name, board_name)
+                    )
+                elif cpu_socket != board_socket:
+                    issues.append(
+                        translate(
+                            "Choose matching sockets: %s uses %s, but %s uses %s.",
+                            cpu_name, cpu.socket, board_name, board.socket,
+                        )
+                    )
+
+            for ram_name, ram, _ in parts["ram"]:
+                if not ram.ram_type or not board.ram_type:
+                    issues.append(
+                        translate("Set the RAM type on both %s and %s.", ram_name, board_name)
+                    )
+                elif ram.ram_type != board.ram_type:
+                    issues.append(
+                        translate(
+                            "Choose matching RAM: %s uses %s, but %s requires %s.",
+                            ram_name, ram.ram_type.upper(),
+                            board_name, board.ram_type.upper(),
+                        )
+                    )
+
+            for case_name, case, _ in parts["case"]:
+                if not board.form_factor or not case.form_factor:
+                    issues.append(
+                        translate("Set the form factor on both %s and %s.", board_name, case_name)
+                    )
+                elif form_factor_size[board.form_factor] > form_factor_size[case.form_factor]:
+                    issues.append(
+                        translate("Choose a larger case: %s does not fit in %s.", board_name, case_name)
+                    )
+
+        if not isfinite(float(total_tdp)):
+            issues.append(
+                translate("Reduce component quantities: the total TDP is too large to calculate.")
+            )
+            return 0.0, 0, issues
+
+        recommended_watts = ceil(total_tdp * Decimal("1.3"))
+        for psu_name, psu, _ in parts["psu"]:
+            if psu.psu_wattage <= 0:
+                issues.append(translate("Set a positive wattage for %s.", psu_name))
+            elif psu.psu_wattage < recommended_watts:
+                issues.append(
+                    translate(
+                        "Replace %s (%s W) with a power supply rated for at least %s W.",
+                        psu_name, psu.psu_wattage, recommended_watts,
+                    )
+                )
+
+        return float(total_tdp), recommended_watts, issues

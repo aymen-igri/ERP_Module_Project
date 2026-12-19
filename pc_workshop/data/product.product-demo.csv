@@ -1,0 +1,17 @@
+id,name,default_code,list_price,pc_category,socket,ram_type,form_factor,tdp,psu_wattage
+demo_cpu_7600,AMD Ryzen 5 7600,DEMO-PC-01,1950,cpu,AM5,,,65,0
+demo_cpu_7700,AMD Ryzen 7 7700,DEMO-PC-02,2550,cpu,AM5,,,65,0
+demo_cpu_12400,Intel Core i5-12400,DEMO-PC-03,1450,cpu,LGA1700,,,65,0
+demo_board_b650,MSI PRO B650M-A WIFI,DEMO-PC-04,1750,motherboard,AM5,ddr5,micro_atx,0,0
+demo_board_b760,MSI PRO B760M-A WIFI DDR4,DEMO-PC-05,1490,motherboard,LGA1700,ddr4,micro_atx,0,0
+demo_board_b650_atx,ASUS TUF Gaming B650-PLUS,DEMO-PC-06,2250,motherboard,AM5,ddr5,atx,0,0
+demo_ram_ddr4,16 GB DDR4 RAM,DEMO-PC-07,350,ram,,ddr4,,0,0
+demo_ram_ddr5,16 GB DDR5 RAM,DEMO-PC-08,550,ram,,ddr5,,0,0
+demo_ram_ddr5_32,32 GB DDR5 RAM Kit,DEMO-PC-09,950,ram,,ddr5,,0,0
+demo_gpu_4060,NVIDIA GeForce RTX 4060,DEMO-PC-10,3390,gpu,,,,115,0
+demo_gpu_6600,AMD Radeon RX 6600,DEMO-PC-11,2390,gpu,,,,132,0
+demo_psu_550,550 W Power Supply,DEMO-PC-12,550,psu,,,,0,550
+demo_psu_650,650 W Power Supply,DEMO-PC-13,690,psu,,,,0,650
+demo_case_atx,ATX Mid-Tower Case,DEMO-PC-14,550,case,,,atx,0,0
+demo_case_itx,Mini-ITX Case,DEMO-PC-15,750,case,,,mini_itx,0,0
+demo_ssd_1tb,1 TB NVMe SSD,DEMO-PC-16,650,storage,,,,0,0

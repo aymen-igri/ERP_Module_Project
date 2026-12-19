@@ -13,6 +13,11 @@
         "report/pc_assembly_templates.xml",
         "report/pc_assembly_report.xml",
     ],
+    "demo": [
+        "data/product.product-demo.csv",
+        "data/res.partner-demo.csv",
+        "data/demo.xml",
+    ],
     "installable": True,
     "application": True,
     "license": "LGPL-3",

@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo noupdate="1">
+    <record id="demo_assembly_ready" model="pc.assembly">
+        <field name="partner_id" ref="demo_customer_ready"/>
+        <field name="technician_id" ref="base.user_admin"/>
+        <field name="notes">Demo: print the assembly sheet and test certificate.</field>
+        <field name="line_ids" eval="[
+            Command.create({'product_id': ref('demo_cpu_7600'), 'serial_number': 'DEMO-CPU-001'}),
+            Command.create({'product_id': ref('demo_board_b650'), 'serial_number': 'DEMO-MB-001'}),
+            Command.create({'product_id': ref('demo_ram_ddr5'), 'serial_number': 'DEMO-RAM-001'}),
+            Command.create({'product_id': ref('demo_psu_650'), 'serial_number': 'DEMO-PSU-001'}),
+            Command.create({'product_id': ref('demo_gpu_4060'), 'serial_number': 'DEMO-GPU-001'}),
+            Command.create({'product_id': ref('demo_case_atx'), 'serial_number': 'DEMO-CASE-001'}),
+            Command.create({'product_id': ref('demo_ssd_1tb'), 'serial_number': 'DEMO-SSD-001'}),
+        ]"/>
+        <field name="test_boot_ok" eval="True"/>
+        <field name="test_stress_ok" eval="True"/>
+        <field name="test_temperature" eval="68.0"/>
+        <field name="test_notes">Sample test results for the demo certificate.</field>
+    </record>
+    <function model="pc.assembly" name="action_start_assembly"
+              eval="[[ref('demo_assembly_ready')]]"/>
+    <function model="pc.assembly" name="action_move_to_testing"
+              eval="[[ref('demo_assembly_ready')]]"/>
+    <function model="pc.assembly" name="action_validate_tests"
+              eval="[[ref('demo_assembly_ready')]]"/>
+
+    <record id="demo_assembly_in_progress" model="pc.assembly">
+        <field name="partner_id" ref="demo_customer_progress"/>
+        <field name="technician_id" ref="base.user_admin"/>
+        <field name="notes">Demo: enter the component serial numbers before moving to testing.</field>
+        <field name="line_ids" eval="[
+            Command.create({'product_id': ref('demo_cpu_12400')}),
+            Command.create({'product_id': ref('demo_board_b760')}),
+            Command.create({'product_id': ref('demo_ram_ddr4')}),
+            Command.create({'product_id': ref('demo_psu_550')}),
+        ]"/>
+    </record>
+    <function model="pc.assembly" name="action_start_assembly"
+              eval="[[ref('demo_assembly_in_progress')]]"/>
+
+    <record id="demo_assembly_incompatible" model="pc.assembly">
+        <field name="partner_id" ref="demo_customer_incompatible"/>
+        <field name="technician_id" ref="base.user_admin"/>
+        <field name="notes">Demo: the AM5 CPU does not fit the LGA1700 motherboard.</field>
+        <field name="line_ids" eval="[
+            Command.create({'product_id': ref('demo_cpu_7600')}),
+            Command.create({'product_id': ref('demo_board_b760')}),
+            Command.create({'product_id': ref('demo_ram_ddr4')}),
+            Command.create({'product_id': ref('demo_psu_650')}),
+        ]"/>
+    </record>
+</odoo>

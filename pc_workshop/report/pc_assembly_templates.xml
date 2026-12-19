@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <template id="report_pc_assembly_document">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <t t-if="o.can_print_certificate">
+                            <h2>Assembly Sheet and Test Certificate</h2>
+                            <p><strong>Assembly:</strong> <span t-field="o.name"/></p>
+                            <p><strong>Customer:</strong> <span t-field="o.partner_id"/></p>
+                            <p>
+                                <strong>Technician:</strong>
+                                <span t-if="o.technician_id" t-field="o.technician_id"/>
+                                <span t-else="">Not assigned</span>
+                            </p>
+                            <p><strong>Order date:</strong> <span t-field="o.date_order"/></p>
+                            <p t-if="o.date_start">
+                                <strong>Assembly started:</strong> <span t-field="o.date_start"/>
+                            </p>
+                            <p t-if="o.date_end">
+                                <strong>Delivered:</strong> <span t-field="o.date_end"/>
+                            </p>
+
+                            <h3>Components</h3>
+                            <table class="table table-sm">
+                                <thead>
+                                    <tr>
+                                        <th>Component</th>
+                                        <th>Quantity</th>
+                                        <th>Serial Number</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="o.line_ids" t-as="line">
+                                        <td><span t-field="line.product_id"/></td>
+                                        <td><span t-field="line.quantity"/></td>
+                                        <td><span t-out="line.serial_number or 'Not recorded'"/></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+
+                            <h3>Test Results</h3>
+                            <p><strong>Boot test:</strong> Passed</p>
+                            <p><strong>Stress test:</strong> Passed</p>
+                            <p>
+                                <strong>Recorded temperature:</strong>
+                                <span t-field="o.test_temperature"/> °C
+                            </p>
+                            <div t-if="o.test_notes">
+                                <strong>Test notes:</strong>
+                                <div t-field="o.test_notes"/>
+                            </div>
+
+                            <div class="mt-5">
+                                <p><strong>Technician signature:</strong> ________________________</p>
+                                <p><strong>Date:</strong> ________________________</p>
+                            </div>
+                        </t>
+                        <t t-else="">
+                            <h2>Test Certificate Unavailable</h2>
+                            <p>The order must be Ready or Delivered, and both tests must be marked as passed.</p>
+                        </t>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

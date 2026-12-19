@@ -10,6 +10,8 @@
         "views/pc_assembly_views.xml",
         "views/product_views.xml",
         "views/menus.xml",
+        "report/pc_assembly_templates.xml",
+        "report/pc_assembly_report.xml",
     ],
     "installable": True,
     "application": True,

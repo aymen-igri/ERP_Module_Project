@@ -60,6 +60,7 @@ class PcAssembly(models.Model):
         string="Recommended PSU (W)", compute="_compute_compatibility"
     )
     compatibility_message = fields.Text(compute="_compute_compatibility")
+    can_print_certificate = fields.Boolean(compute="_compute_can_print_certificate")
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -242,6 +243,27 @@ class PcAssembly(models.Model):
             "view_mode": "form",
             "target": "current",
         }
+
+    @api.depends("state", "test_boot_ok", "test_stress_ok")
+    def _compute_can_print_certificate(self):
+        for assembly in self:
+            assembly.can_print_certificate = (
+                assembly.state in ("ready", "delivered")
+                and assembly.test_boot_ok
+                and assembly.test_stress_ok
+            )
+
+    def action_print_assembly_sheet(self):
+        self.ensure_one()
+        self.check_access("read")
+        if not self.can_print_certificate:
+            raise UserError(
+                self.env._(
+                    "Print the certificate from a Ready or Delivered order "
+                    "with both tests marked as passed."
+                )
+            )
+        return self.env.ref("pc_workshop.action_report_pc_assembly").report_action(self)
 
     @api.depends("line_ids.subtotal")
     def _compute_total_cost(self):

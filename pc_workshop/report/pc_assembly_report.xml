@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="action_report_pc_assembly" model="ir.actions.report">
+        <field name="name">Assembly Sheet and Test Certificate</field>
+        <field name="model">pc.assembly</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">pc_workshop.report_pc_assembly_document</field>
+        <field name="print_report_name">'Assembly Certificate - %s' % object.name.replace('/', '-')</field>
+    </record>
+</odoo>
